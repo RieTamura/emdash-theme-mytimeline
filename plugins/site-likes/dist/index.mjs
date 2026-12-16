@@ -7,6 +7,7 @@
 /** @type {import("emdash").PluginDescriptor} */
 const descriptor = Object.freeze({
 	"id": "site-likes",
+	"description": "A login-free like button for your EmDash site. Counts are visible only in the admin.",
 	"version": "0.1.0",
 	"format": "standard",
 	"entrypoint": "site-likes/sandbox",

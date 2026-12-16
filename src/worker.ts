@@ -63,7 +63,8 @@ export default {
 				},
 			});
 		}
-		return handler.fetch!(request, env, ctx).then((response) => {
+		// EmDash 1.8 から、返り値が Promise ではなく Response そのままのこともある
+		return Promise.resolve(handler.fetch!(request, env, ctx)).then((response) => {
 			if (request.method === "PUT" && url.pathname === POST_LAYOUT_SETTINGS && response.ok) {
 				ctx.waitUntil(purgeTags(["posts"]).catch((error) => console.error("post-layout purge", error)));
 			}
