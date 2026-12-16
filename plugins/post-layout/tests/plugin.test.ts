@@ -22,6 +22,7 @@ const article: Page = {
 		author: "Rie",
 	},
 	siteName: "Site",
+	preview: false,
 };
 
 async function run(page: Page) {

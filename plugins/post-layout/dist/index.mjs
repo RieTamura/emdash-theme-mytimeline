@@ -7,6 +7,7 @@
 /** @type {import("emdash").PluginDescriptor} */
 const descriptor = Object.freeze({
 	"id": "post-layout",
+	"description": "Choose where the author card, related posts and updated date appear on post pages, and the background of the framed cards.",
 	"version": "0.3.0",
 	"format": "standard",
 	"entrypoint": "post-layout/sandbox",
