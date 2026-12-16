@@ -1,4 +1,4 @@
-import handler, { createScheduledHandler, PluginBridge } from "@emdash-cms/cloudflare/worker";
+import { EmDashWorker, PluginBridge } from "@emdash-cms/cloudflare/worker";
 
 export { PluginBridge };
 
@@ -39,12 +39,13 @@ async function purgeTags(tags: string[]): Promise<void> {
 	await cache?.purge?.({ tags });
 }
 
-export default {
-	...handler,
-	fetch(request, env, ctx) {
+// Cron can only purge cached pages through EmDashWorker's RPC method, so the
+// default export must stay a subclass of it. It also supplies `scheduled`.
+export default class extends EmDashWorker {
+	async fetch(request: Request): Promise<Response> {
 		const url = new URL(request.url);
 		// EMDASH_SITE_URL に独自ドメインを設定したら、workers.dev のアドレスで来た人をそちらへ移す
-		const { EMDASH_SITE_URL: siteUrl } = env as { EMDASH_SITE_URL?: string };
+		const { EMDASH_SITE_URL: siteUrl } = this.env as { EMDASH_SITE_URL?: string };
 		const siteOrigin = siteUrl ? new URL(siteUrl).origin : null;
 		if (
 			siteOrigin &&
@@ -63,16 +64,13 @@ export default {
 				},
 			});
 		}
-		// EmDash 1.8 から、返り値が Promise ではなく Response そのままのこともある
-		return Promise.resolve(handler.fetch!(request, env, ctx)).then((response) => {
-			if (request.method === "PUT" && url.pathname === POST_LAYOUT_SETTINGS && response.ok) {
-				ctx.waitUntil(purgeTags(["posts"]).catch((error) => console.error("post-layout purge", error)));
-			}
-			if (request.method === "POST" && url.pathname.startsWith(SETUP_API) && response.ok) {
-				ctx.waitUntil(purgeTags(ALL_PAGE_TAGS).catch((error) => console.error("setup purge", error)));
-			}
-			return keepErrorsOutOfCache(fixFallbackStatus(response));
-		});
-	},
-	scheduled: createScheduledHandler(),
-} satisfies ExportedHandler;
+		const response = await super.fetch(request);
+		if (request.method === "PUT" && url.pathname === POST_LAYOUT_SETTINGS && response.ok) {
+			this.ctx.waitUntil(purgeTags(["posts"]).catch((error) => console.error("post-layout purge", error)));
+		}
+		if (request.method === "POST" && url.pathname.startsWith(SETUP_API) && response.ok) {
+			this.ctx.waitUntil(purgeTags(ALL_PAGE_TAGS).catch((error) => console.error("setup purge", error)));
+		}
+		return keepErrorsOutOfCache(fixFallbackStatus(response));
+	}
+}
